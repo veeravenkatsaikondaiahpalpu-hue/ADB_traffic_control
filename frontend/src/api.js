@@ -57,4 +57,7 @@ export const api = {
 
   // If UI calls these, you can point them to Mongo now:
   listVehicles: () => fetchMongoVehicles(),
+
+  // App.jsx calls this for the selected vehicle (backend: GET /api/trips)
+  listTrips: (vehicleId) => fetchJSON(`/trips?vehicleId=${encodeURIComponent(vehicleId)}`),
 };

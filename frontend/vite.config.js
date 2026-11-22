@@ -5,9 +5,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      "/api": "http://localhost:5000",
+      "/api": "http://localhost:4000",
       "/data": "http://localhost:5000",
-      "/socket.io": { target: "http://localhost:5000", ws: true },
+      "/socket.io": { target: "http://localhost:4000", ws: true },
     },
   },
 });
