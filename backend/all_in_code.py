@@ -49,7 +49,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.mount("/", socketio.ASGIApp(sio, other_asgi_app=app))
+# run with: uvicorn all_in_code:socket_app --port 4000
+socket_app = socketio.ASGIApp(sio, other_asgi_app=app)
 
 # =========================
 # SOCKET EVENTS
@@ -69,11 +70,11 @@ async def disconnect(sid):
 
 def snap_to_road(lat, lon):
     query = """
-    MATCH (n:Node)
+    MATCH (n:Intersection)
     WITH n,
          point({latitude: n.lat, longitude: n.lon}) AS roadPoint,
          point({latitude: $lat, longitude: $lon}) AS vehiclePoint
-    RETURN n.id AS nodeId, n.lat AS lat, n.lon AS lon
+    RETURN n.node_id AS nodeId, n.lat AS lat, n.lon AS lon
     ORDER BY point.distance(roadPoint, vehiclePoint)
     LIMIT 1
     """
@@ -83,11 +84,11 @@ def snap_to_road(lat, lon):
 
 def compute_path(start_node, end_node):
     query = """
-    MATCH (start:Node {id: $start}),
-          (end:Node {id: $end})
-    MATCH p = shortestPath((start)-[:ROAD*]->(end))
+    MATCH (start:Intersection {node_id: $start}),
+          (end:Intersection {node_id: $end})
+    MATCH p = shortestPath((start)-[:ROAD_TO*]->(end))
     UNWIND nodes(p) AS n
-    RETURN n.id AS nodeId, n.lat AS lat, n.lon AS lon
+    RETURN n.node_id AS nodeId, n.lat AS lat, n.lon AS lon
     """
     with driver.session() as session:
         result = session.run(query, start=start_node, end=end_node)
@@ -140,6 +141,10 @@ async def vehicle_broadcaster():
         for key in r.scan_iter("vehicle:*"):
             data = r.hgetall(key)
 
+            # expired key, or a vehicle from traffic_simulator.py (no path)
+            if "path" not in data:
+                continue
+
             path = json.loads(data["path"])
             idx = int(data["path_index"])
             speed = int(data["speed_kmh"])
@@ -176,11 +181,12 @@ async def startup_event():
     asyncio.create_task(vehicle_broadcaster())
 
     # 🔥 CREATE A TEST VEHICLE (REMOVE LATER)
+    # Stuttgart: Hauptbahnhof -> Charlottenplatz
     create_vehicle(
         vehicle_id="V1",
-        start_lat=12.9716,
-        start_lon=77.5946,
-        end_lat=12.9760,
-        end_lon=77.6000,
+        start_lat=48.7830,
+        start_lon=9.1815,
+        end_lat=48.7755,
+        end_lon=9.1860,
         speed_kmh=40
     )
