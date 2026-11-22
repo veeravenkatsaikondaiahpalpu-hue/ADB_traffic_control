@@ -23,8 +23,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount Socket.IO on FastAPI
-app.mount("/", socketio.ASGIApp(sio, other_asgi_app=app))
+# Wrap FastAPI with Socket.IO (mounting app inside itself recursed)
+# run with: uvicorn realtime_server:socket_app --port 4000
+socket_app = socketio.ASGIApp(sio, other_asgi_app=app)
 
 
 @sio.event
@@ -43,6 +44,10 @@ async def vehicle_broadcaster():
 
         for key in r.scan_iter("vehicle:*"):
             data = r.hgetall(key)
+
+            # key expired between scan and read
+            if "latitude" not in data:
+                continue
 
             vehicles.append({
                 "id": data["vehicle_id"],  # frontend expects `id`
