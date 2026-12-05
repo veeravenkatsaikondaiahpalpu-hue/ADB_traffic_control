@@ -1,4 +1,6 @@
 // src/api.js
+import { demoTrips, demoVehicles } from "./demoFeed";
+
 /**
  * ✅ One source of truth:
  * Backend is running at 4000 (from server.js)
@@ -52,12 +54,27 @@ export async function fetchMongoLatestVehiclePositions() {
 }
 
 // keep your existing api object if UI expects it
-export const api = {
-  health: () => fetchJSON("/health"),
+/**
+ * With no backend (the static hosted demo) these fall back to data derived
+ * from the precomputed routes, so the UI stays populated instead of erroring.
+ */
+async function withFallback(live, fallback) {
+  try {
+    return await live();
+  } catch {
+    return await fallback();
+  }
+}
 
-  // If UI calls these, you can point them to Mongo now:
-  listVehicles: () => fetchMongoVehicles(),
+export const api = {
+  health: () => withFallback(() => fetchJSON("/health"), async () => ({ status: "demo" })),
+
+  listVehicles: () => withFallback(fetchMongoVehicles, demoVehicles),
 
   // App.jsx calls this for the selected vehicle (backend: GET /api/trips)
-  listTrips: (vehicleId) => fetchJSON(`/trips?vehicleId=${encodeURIComponent(vehicleId)}`),
+  listTrips: (vehicleId) =>
+    withFallback(
+      () => fetchJSON(`/trips?vehicleId=${encodeURIComponent(vehicleId)}`),
+      () => demoTrips(vehicleId)
+    ),
 };

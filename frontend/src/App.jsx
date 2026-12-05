@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
-import { socket } from "./socket";
+import { socket, isDemoMode } from "./socket";
 import { api } from "./api";
 
 // ✅ Keep each import only once
@@ -148,8 +148,41 @@ export default function App() {
     return map[transportMode] ?? transportMode;
   }, [transportMode]);
 
+  // The hosted build has no backend; say so plainly rather than letting a
+  // visitor assume these vehicles are live traffic.
+  const [demo, setDemo] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setDemo(isDemoMode()), 3000);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <div className="dash">
+      {demo && (
+        <div
+          style={{
+            position: "fixed", left: "50%", transform: "translateX(-50%)",
+            bottom: 14, zIndex: 9999, maxWidth: "min(680px, calc(100vw - 28px))",
+            background: "rgba(14,18,28,.96)", border: "1px solid rgba(96,165,250,.45)",
+            borderRadius: 10, padding: "10px 14px", color: "#dbe4f0",
+            fontSize: 12.5, lineHeight: 1.5, boxShadow: "0 10px 30px rgba(0,0,0,.45)",
+          }}
+        >
+          <strong style={{ color: "#93c5fd" }}>Demo mode &mdash; no live backend</strong>
+          <br />
+          These vehicles follow <strong>real Stuttgart streets</strong> on shortest paths
+          precomputed from the project&rsquo;s OpenStreetMap graph (87,157 nodes, 157,972 edges).
+          The full system computes these live in Neo4j with Redis vehicle state; a static host
+          cannot run those services.{" "}
+          <a
+            href="https://github.com/veeravenkatsaikondaiahpalpu-hue/ADB_traffic_control"
+            target="_blank" rel="noopener noreferrer"
+            style={{ color: "#93c5fd" }}
+          >
+            Source and architecture
+          </a>
+        </div>
+      )}
       <div className="dash__container">
         <DashboardTopBar
           greeting="Good Afternoon"
