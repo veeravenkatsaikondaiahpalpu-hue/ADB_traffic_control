@@ -1,16 +1,32 @@
 import redis
 from neo4j import GraphDatabase
 
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+NEO4J_URI = os.getenv("NEO4J_URI", "bolt://localhost:7687")
+NEO4J_USER = os.getenv("NEO4J_USER", "neo4j")
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD")
+if not NEO4J_PASSWORD:
+    raise SystemExit(
+        "NEO4J_PASSWORD is not set. Copy backend/.env.example to backend/.env "
+        "and set it, or export NEO4J_PASSWORD before running."
+    )
+
+REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
+REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
+
+
 # Redis
-redis_client = redis.Redis(host="localhost", port=6379, decode_responses=True)
+redis_client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
 
 # Neo4j
-NEO4J_URI = "bolt://localhost:7687"
-NEO4J_USER = "neo4j"
-NEO4J_PASS = "password"
 
 driver = GraphDatabase.driver(
-    NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASS)
+    NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD)
 )
 
 def get_vehicle_speed(vehicle_id):

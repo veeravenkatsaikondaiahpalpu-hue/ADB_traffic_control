@@ -1,6 +1,25 @@
 import csv
 from neo4j import GraphDatabase
 
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+NEO4J_URI = os.getenv("NEO4J_URI", "bolt://localhost:7687")
+NEO4J_USER = os.getenv("NEO4J_USER", "neo4j")
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD")
+if not NEO4J_PASSWORD:
+    raise SystemExit(
+        "NEO4J_PASSWORD is not set. Copy backend/.env.example to backend/.env "
+        "and set it, or export NEO4J_PASSWORD before running."
+    )
+
+REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
+REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
+
+
 # Loads nodes.csv + roads.csv (from data_cleaning.py) into Neo4j.
 # Run from the data folder:  python load_to_neo4j.py
 #
@@ -11,9 +30,6 @@ from neo4j import GraphDatabase
 # CONFIG
 # =========================
 
-NEO4J_URI = "bolt://localhost:7687"
-NEO4J_USER = "neo4j"
-NEO4J_PASSWORD = "password"
 
 NODE_CSV = "nodes.csv"
 ROAD_CSV = "roads.csv"

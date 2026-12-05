@@ -56,11 +56,15 @@ traffic_simulator.py / redis_ingestor.py --> Redis  vehicle:{id} hashes (positio
 
 ```powershell
 cd backend
+copy .env.example .env               # then set NEO4J_PASSWORD in .env
 docker compose up -d                 # Neo4j (7474 / 7687) + Redis (6379)
 pip install -r requirements.txt
 cd data; python load_to_neo4j.py; cd ..
 python main.py                       # API + Socket.IO on http://localhost:4000
 ```
+
+Configuration comes from `backend/.env`; nothing reads a hardcoded password. The services fail
+with a clear message if `NEO4J_PASSWORD` is unset, and `.env` is gitignored.
 
 ```powershell
 cd frontend
