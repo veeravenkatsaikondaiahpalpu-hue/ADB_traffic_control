@@ -13,11 +13,17 @@ import { createDemoSocket } from "./demoFeed";
 const BACKEND = import.meta.env.VITE_BACKEND_URL || "http://localhost:4000";
 const FALLBACK_AFTER_MS = 2500;
 
-const real = io(BACKEND, {
-  transports: ["websocket"],
-  reconnectionAttempts: 3,
-  timeout: 2000,
-});
+// A deployed static build has no backend to reach, and an insecure
+// ws://localhost attempt from an https page only fills the console with
+// errors. Try the socket only where a backend could plausibly be running.
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+const canReachBackend =
+  import.meta.env.VITE_BACKEND_URL != null ||
+  LOCAL_HOSTS.includes(window.location.hostname);
+
+const real = canReachBackend
+  ? io(BACKEND, { transports: ["websocket"], reconnectionAttempts: 3, timeout: 2000 })
+  : null;
 
 const handlers = [];
 let source = null;
@@ -28,7 +34,7 @@ function attach(next) {
   handlers.forEach(([event, fn]) => next.on(event, fn));
 }
 
-real.on("connect", () => {
+real?.on("connect", () => {
   if (source === real) return;
   if (demo) {
     demo.stop();
@@ -43,7 +49,7 @@ setTimeout(() => {
   console.info("[socket] no backend reachable — replaying precomputed routes");
   demo = createDemoSocket();
   attach(demo);
-}, FALLBACK_AFTER_MS);
+}, real ? FALLBACK_AFTER_MS : 0);
 
 export const isDemoMode = () => source !== real;
 
